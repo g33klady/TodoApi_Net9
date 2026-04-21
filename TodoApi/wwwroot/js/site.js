@@ -1,0 +1,145 @@
+﻿const uri = 'api/todoitems';
+let myHeaders = new Headers({
+    "Content-Type": "application/json",
+    "Accept": "application / json",
+    "CanAccess": "true"
+});
+let todos = [];
+
+function getItems() {
+    fetch(uri, {
+        method: 'GET',
+        headers: myHeaders
+    })
+        .then(response => response.json())
+        .then(data => _displayItems(data))
+        .catch(error => console.error('Unable to get items.', error));
+}
+
+
+function addItem() {
+    const addNameTextbox = document.getElementById('add-name');
+    const addDateTextbox = document.getElementById('add-date');
+    const item = {
+        isComplete: false,
+        name: addNameTextbox.value.trim(),
+        dateDue: addDateTextbox.value.trim()
+    };
+
+    fetch(uri, {
+        method: 'POST',
+        headers: myHeaders,
+        body: JSON.stringify(item)
+    })
+        .then(response => response.json())
+        .then(() => {
+            getItems();
+            addNameTextbox.value = '';
+            addDateTextbox.value = '';
+        })
+        .catch(error => alert('Either name is missing or Date is invalid or not in the future'));
+}
+
+function deleteItem(id) {
+    fetch(`${uri}/${id}`,
+        {
+            method: 'DELETE',
+            headers: myHeaders,
+    })
+        .then(() => getItems())
+        .catch(error => console.error('Unable to delete item.', error));
+}
+
+function displayEditForm(id) {
+    const item = todos.find(item => item.id === id);
+
+    document.getElementById('edit-name').value = item.name;
+    document.getElementById('edit-id').value = item.id;
+    document.getElementById('edit-isComplete').checked = item.isComplete;
+    document.getElementById('edit-date').value = item.dateDue.substring(0, 10);
+    document.getElementById('spoiler').style.display = 'block';
+}
+
+function updateItem() {
+    const itemId = document.getElementById('edit-id').value;
+    const item = {
+        id: parseInt(itemId, 10),
+        isComplete: document.getElementById('edit-isComplete').checked,
+        name: document.getElementById('edit-name').value.trim(),
+        dateDue: document.getElementById('edit-date').value
+    };
+
+    fetch(`${uri}/${itemId}`, {
+        method: 'PUT',
+        headers: myHeaders,
+        body: JSON.stringify(item)
+    })
+        .then(() => getItems())
+        .catch(error => console.error('Unable to update item.', error));
+
+    closeInput();
+
+    return false;
+}
+
+function closeInput() {
+    document.getElementById('spoiler').style.display = 'none';
+}
+
+/*function getCount(data) {
+    const el = document.getElementById('#counter');
+    let name = 'to-do';
+    if (data) {
+        if (data > 1) {
+            name = 'to-dos';
+        }
+        el.value(data + ' ' + name);
+    } else {
+        el.html('No ' + name);
+    }
+}*/
+
+function _displayItems(data) {
+    const tBody = document.getElementById('todos');
+    tBody.innerHTML = '';
+
+   // getCount(data.length);
+
+    const button = document.createElement('button');
+
+    data.forEach(item => {
+        let isCompleteCheckbox = document.createElement('input');
+        isCompleteCheckbox.type = 'checkbox';
+        isCompleteCheckbox.disabled = true;
+        isCompleteCheckbox.checked = item.isComplete;
+
+        let editButton = button.cloneNode(false);
+        editButton.innerText = 'Edit';
+        editButton.setAttribute('onclick', `displayEditForm(${item.id})`);
+
+        let deleteButton = button.cloneNode(false);
+        deleteButton.innerText = 'Delete';
+        deleteButton.setAttribute('onclick', `deleteItem(${item.id})`);
+
+        let tr = tBody.insertRow();
+
+        let td1 = tr.insertCell(0);
+        td1.appendChild(isCompleteCheckbox);
+
+        let td2 = tr.insertCell(1);
+        let textNode = document.createTextNode(item.name);
+        td2.appendChild(textNode);
+
+        let td3 = tr.insertCell(2);
+        let dateNode = document.createTextNode(item.dateDue);
+        td3.appendChild(dateNode);
+
+        let td4 = tr.insertCell(3);
+        td4.appendChild(editButton);
+
+        let td5 = tr.insertCell(4);
+        td5.appendChild(deleteButton);
+    });
+
+    todos = data;
+}
